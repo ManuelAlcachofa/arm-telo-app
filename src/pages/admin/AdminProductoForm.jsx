@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import Alerta from '../../components/Alerta.jsx';
+import Cargando from '../../components/Cargando.jsx';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Boton from '../../components/Boton.jsx';
 import CampoFormulario from '../../components/CampoFormulario.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
-import { actualizar, crear, obtener } from '../../data/db.js';
-import { useColeccion } from '../../data/useColeccion.js';
+import { actualizar, crear } from '../../data/db.js';
+import { useColeccion, useEstadoColeccion } from '../../data/useColeccion.js';
 import { sinErrores, validarNumeroPositivo, validarRequerido } from '../../utils/validaciones.js';
 
 export function validarProducto(d) {
@@ -44,12 +46,10 @@ const VACIO = {
 /** Formulario para crear (/admin/productos/nuevo) o editar (/admin/productos/:id/editar) un producto. */
 export default function AdminProductoForm() {
   const { id } = useParams();
-  const navegar = useNavigate();
-  const categorias = useColeccion('categorias');
-  const existente = id ? obtener('productos', id) : null;
-  const [datos, setDatos] = useState(existente ? { ...VACIO, ...existente } : VACIO);
-  const [errores, setErrores] = useState({});
+  const productos = useEstadoColeccion('productos');
+  const existente = id ? productos.datos.find((p) => String(p.id) === String(id)) : null;
 
+  if (id && !productos.cargado) return <Cargando />;
   if (id && !existente) {
     return (
       <EstadoVacio icono="bi-box-seam" titulo="No encontramos ese producto">
@@ -60,9 +60,20 @@ export default function AdminProductoForm() {
     );
   }
 
+  return <FormularioProducto key={id ?? 'nuevo'} existente={existente} />;
+}
+
+function FormularioProducto({ existente }) {
+  const navegar = useNavigate();
+  const categorias = useColeccion('categorias');
+  const [datos, setDatos] = useState(existente ? { ...VACIO, ...existente } : VACIO);
+  const [errores, setErrores] = useState({});
+  const [aviso, setAviso] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
-  const guardar = (evento) => {
+  const guardar = async (evento) => {
     evento.preventDefault();
     const nuevos = validarProducto(datos);
     setErrores(nuevos);
@@ -79,9 +90,17 @@ export default function AdminProductoForm() {
       stockCritico: Number(datos.stockCritico),
       imagen: datos.imagen.trim(),
     };
-    if (existente) actualizar('productos', existente.id, registro);
-    else crear('productos', registro);
-    navegar('/admin/productos');
+    setGuardando(true);
+    setAviso('');
+    try {
+      if (existente) await actualizar('productos', existente.id, registro); // PUT /productos/{id}
+      else await crear('productos', registro); // POST /productos
+      navegar('/admin/productos');
+    } catch (error) {
+      setGuardando(false);
+      setAviso(error.message);
+      if (error.campos) setErrores((e) => ({ ...e, ...error.campos }));
+    }
   };
 
   return (
@@ -90,6 +109,7 @@ export default function AdminProductoForm() {
         ← Volver a productos
       </Link>
       <h1 className="h3 mt-2 mb-3">{existente ? 'Editar producto' : 'Nuevo producto'}</h1>
+      <Alerta mensaje={aviso} onCerrar={() => setAviso('')} />
       <form onSubmit={guardar} noValidate className="card p-3 p-md-4">
         <div className="row">
           <div className="col-md-8">
@@ -130,7 +150,7 @@ export default function AdminProductoForm() {
           </div>
         </div>
         <div className="d-flex gap-2">
-          <Boton etiqueta={existente ? 'Guardar cambios' : 'Crear producto'} tipo="submit" />
+          <Boton etiqueta={existente ? 'Guardar cambios' : 'Crear producto'} tipo="submit" deshabilitado={guardando} />
           <Link to="/admin/productos" className="btn btn-outline-secondary">
             Cancelar
           </Link>

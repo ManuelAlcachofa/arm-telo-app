@@ -4,12 +4,12 @@ import { useAuth } from '../context/AuthContext.jsx';
 /**
  * Protege un grupo de rutas.
  * - Sin sesión: manda a /login.
- * - Con `soloAdmin`: si la persona no es administradora la manda al inicio.
+ * - Con `roles`: si el rol del usuario no está en la lista, lo manda a `redirigir` (por defecto, el inicio).
  */
-export default function RutaProtegida({ soloAdmin = false }) {
-  const { usuario, esAdmin } = useAuth();
+export default function RutaProtegida({ roles = null, redirigir = '/' }) {
+  const { usuario } = useAuth();
   const ubicacion = useLocation();
   if (!usuario) return <Navigate to="/login" replace state={{ desde: ubicacion.pathname }} />;
-  if (soloAdmin && !esAdmin) return <Navigate to="/" replace />;
+  if (roles && !roles.includes(usuario.rol)) return <Navigate to={redirigir} replace />;
   return <Outlet />;
 }

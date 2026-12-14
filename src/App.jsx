@@ -60,24 +60,27 @@ export default function App() {
         <Route path="*" element={<NoEncontrada />} />
       </Route>
 
-      <Route path="admin" element={<RutaProtegida soloAdmin />}>
+      {/* Panel: entran admin y vendedor. El vendedor solo ve órdenes y productos (sin editar). */}
+      <Route path="admin" element={<RutaProtegida roles={['admin', 'vendedor']} />}>
         <Route element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
           <Route path="ordenes" element={<AdminOrdenes />} />
           <Route path="ordenes/:id" element={<AdminBoleta />} />
           <Route path="productos" element={<AdminProductos />} />
-          <Route path="productos/nuevo" element={<AdminProductoForm />} />
-          <Route path="productos/criticos" element={<AdminCriticos />} />
-          <Route path="productos/:id/editar" element={<AdminProductoForm />} />
-          <Route path="categorias" element={<AdminCategorias />} />
-          <Route path="categorias/nueva" element={<AdminCategoriaForm />} />
-          <Route path="categorias/:id/editar" element={<AdminCategoriaForm />} />
-          <Route path="usuarios" element={<AdminUsuarios />} />
-          <Route path="usuarios/nuevo" element={<AdminUsuarioForm />} />
-          <Route path="usuarios/:id/editar" element={<AdminUsuarioForm />} />
-          <Route path="usuarios/:id/historial" element={<AdminHistorial />} />
-          <Route path="reportes" element={<AdminReportes />} />
           <Route path="perfil" element={<AdminPerfil />} />
+          <Route element={<RutaProtegida roles={['admin']} redirigir="/admin/ordenes" />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="productos/nuevo" element={<AdminProductoForm />} />
+            <Route path="productos/criticos" element={<AdminCriticos />} />
+            <Route path="productos/:id/editar" element={<AdminProductoForm />} />
+            <Route path="categorias" element={<AdminCategorias />} />
+            <Route path="categorias/nueva" element={<AdminCategoriaForm />} />
+            <Route path="categorias/:id/editar" element={<AdminCategoriaForm />} />
+            <Route path="usuarios" element={<AdminUsuarios />} />
+            <Route path="usuarios/nuevo" element={<AdminUsuarioForm />} />
+            <Route path="usuarios/:id/editar" element={<AdminUsuarioForm />} />
+            <Route path="usuarios/:id/historial" element={<AdminHistorial />} />
+            <Route path="reportes" element={<AdminReportes />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

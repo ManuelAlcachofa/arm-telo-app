@@ -11,11 +11,15 @@ expect.extend({
   },
 });
 
-globalThis.jasmine = { createSpy: () => vi.fn() };
+globalThis.jasmine = { createSpy: () => vi.fn(), objectContaining: (o) => expect.objectContaining(o) };
 
 globalThis.spyOn = (objeto, metodo) => {
   const espia = vi.spyOn(objeto, metodo);
-  espia.and = { returnValue: (valor) => espia.mockReturnValue(valor) && espia };
+  espia.and = {
+    returnValue: (valor) => espia.mockReturnValue(valor) && espia,
+    callThrough: () => espia,
+    callFake: (fn) => espia.mockImplementation(fn) && espia,
+  };
   return espia;
 };
 

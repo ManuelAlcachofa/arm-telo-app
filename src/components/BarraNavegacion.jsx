@@ -12,7 +12,7 @@ export default function BarraNavegacion() {
   const [abierta, setAbierta] = useState(false);
   const categorias = useColeccion('categorias');
   const { total, cantidadTotal } = useCarrito();
-  const { usuario, esAdmin, cerrarSesion } = useAuth();
+  const { usuario, esVendedor, puedeEntrarPanel, cerrarSesion } = useAuth();
   const navegar = useNavigate();
 
   const cerrar = () => setAbierta(false);
@@ -69,9 +69,9 @@ export default function BarraNavegacion() {
                 <NavDropdown.Item as={Link} to="/perfil" onClick={cerrar}>
                   Mi perfil
                 </NavDropdown.Item>
-                {esAdmin && (
-                  <NavDropdown.Item as={Link} to="/admin" onClick={cerrar}>
-                    Panel de administración
+                {puedeEntrarPanel && (
+                  <NavDropdown.Item as={Link} to={esVendedor ? '/admin/ordenes' : '/admin'} onClick={cerrar}>
+                    {esVendedor ? 'Panel del vendedor' : 'Panel de administración'}
                   </NavDropdown.Item>
                 )}
                 <NavDropdown.Divider />

@@ -1,15 +1,18 @@
 import { Link, useParams } from 'react-router-dom';
 import EstadoOrden from '../../components/EstadoOrden.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
-import { obtener } from '../../data/db.js';
-import { useColeccion } from '../../data/useColeccion.js';
+import Cargando from '../../components/Cargando.jsx';
+import { useColeccion, useEstadoColeccion } from '../../data/useColeccion.js';
 import { formatoCLP, formatoFecha } from '../../utils/formato.js';
 import { ordenesDeUsuario } from '../Perfil.jsx';
 
 export default function AdminHistorial() {
   const { id } = useParams();
   const ordenes = useColeccion('ordenes');
-  const usuario = obtener('usuarios', id);
+  const usuarios = useEstadoColeccion('usuarios');
+  const usuario = usuarios.datos.find((u) => String(u.id) === String(id));
+
+  if (!usuarios.cargado) return <Cargando />;
 
   if (!usuario) {
     return (

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import { useColeccion } from '../data/useColeccion.js';
 import { precioFinal, stockNumerico } from '../utils/productos.js';
+import { calcularIva } from '../services/compras.js';
 
 const CLAVE_CARRITO = 'armatelo:carrito';
 
@@ -65,7 +66,10 @@ export function CarritoProvider({ children }) {
     [lineas, productos],
   );
 
-  const total = useMemo(() => items.reduce((suma, i) => suma + precioFinal(i.producto) * i.cantidad, 0), [items]);
+  // Los precios son netos: el carrito muestra el subtotal, el IVA (19%) y el total con IVA.
+  const subtotal = useMemo(() => items.reduce((suma, i) => suma + precioFinal(i.producto) * i.cantidad, 0), [items]);
+  const iva = calcularIva(subtotal);
+  const total = subtotal + iva;
   const cantidadTotal = useMemo(() => items.reduce((suma, i) => suma + i.cantidad, 0), [items]);
 
   const agregar = useCallback(
@@ -82,8 +86,8 @@ export function CarritoProvider({ children }) {
   const vaciar = useCallback(() => dispatch({ tipo: 'vaciar' }), []);
 
   const valor = useMemo(
-    () => ({ items, total, cantidadTotal, agregar, cambiarCantidad, quitar, vaciar }),
-    [items, total, cantidadTotal, agregar, cambiarCantidad, quitar, vaciar],
+    () => ({ items, subtotal, iva, total, cantidadTotal, agregar, cambiarCantidad, quitar, vaciar }),
+    [items, subtotal, iva, total, cantidadTotal, agregar, cambiarCantidad, quitar, vaciar],
   );
 
   return <CarritoContext.Provider value={valor}>{children}</CarritoContext.Provider>;

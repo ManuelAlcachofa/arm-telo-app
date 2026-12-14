@@ -14,10 +14,11 @@ export default function Login() {
   const [datos, setDatos] = useState({ correo: '', password: '' });
   const [errores, setErrores] = useState({});
   const [aviso, setAviso] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault();
     const nuevos = {
       correo: validarEmail(datos.correo),
@@ -27,12 +28,14 @@ export default function Login() {
     setAviso('');
     if (!sinErrores(nuevos)) return;
 
-    const resultado = iniciarSesion(datos.correo, datos.password);
+    setEnviando(true);
+    const resultado = await iniciarSesion(datos.correo, datos.password);
+    setEnviando(false);
     if (!resultado.ok) {
       setAviso(resultado.error);
       return;
     }
-    const destino = ubicacion.state?.desde ?? (resultado.usuario.rol === 'admin' ? '/admin' : '/');
+    const destino = ubicacion.state?.desde ?? ({ admin: '/admin', vendedor: '/admin/ordenes' }[resultado.usuario.rol] ?? '/');
     navegar(destino, { replace: true });
   };
 
@@ -45,7 +48,7 @@ export default function Login() {
         <form onSubmit={enviar} noValidate>
           <CampoFormulario id="correo" etiqueta="Correo electrónico" tipo="email" autoComplete="email" valor={datos.correo} onChange={cambiar('correo')} error={errores.correo} />
           <CampoFormulario id="password" etiqueta="Contraseña" tipo="password" autoComplete="current-password" valor={datos.password} onChange={cambiar('password')} error={errores.password} />
-          <Boton etiqueta="Entrar" tipo="submit" className="w-100" />
+          <Boton etiqueta={enviando ? 'Entrando…' : 'Entrar'} tipo="submit" className="w-100" deshabilitado={enviando} />
         </form>
         <p className="text-center text-secondary mt-3 mb-0">
           ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>

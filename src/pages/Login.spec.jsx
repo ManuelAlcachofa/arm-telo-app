@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { limpiarTodo, renderizarConApp } from '../test/ayudas.jsx';
+import { limpiarTodo, renderizarConApp, hasta } from '../test/ayudas.jsx';
 import Login from './Login.jsx';
 
 function ingresar(correo, password) {
@@ -14,19 +14,23 @@ describe('<Login />', () => {
     renderizarConApp(<Login />);
   });
 
-  it('muestra un error cuando las credenciales son incorrectas', () => {
+  it('muestra el error del backend cuando las credenciales son incorrectas', async () => {
     ingresar('admin@armatelo.cl', 'incorrecta1');
-    expect(screen.getByText('Correo o contraseña incorrectos.')).toBeTruthy();
-    expect(window.localStorage.getItem('armatelo:sesion')).toBeNull();
+    expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeTruthy();
+    expect(window.localStorage.getItem('armatelo:token')).toBeNull();
   });
 
-  it('inicia sesión con las credenciales del administrador', () => {
+  it('inicia sesión con POST /auth/login y guarda el token JWT para las siguientes peticiones', async () => {
     ingresar('admin@armatelo.cl', 'Admin1234');
-    expect(window.localStorage.getItem('armatelo:sesion')).toBe('1');
+    await hasta(() => window.localStorage.getItem('armatelo:token'));
+    expect(window.localStorage.getItem('armatelo:token')).toBe('token-1');
+    expect(JSON.parse(window.localStorage.getItem('armatelo:usuario')).rol).toBe('admin');
   });
 
   it('valida el formato del correo antes de intentar entrar', () => {
+    spyOn(window, 'fetch').and.callThrough();
     ingresar('no-es-correo', 'algo');
     expect(screen.getByText('Ingresa un correo válido.')).toBeTruthy();
+    expect(window.fetch).not.toHaveBeenCalled();
   });
 });

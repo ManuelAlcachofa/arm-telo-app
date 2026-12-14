@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Alerta from '../../components/Alerta.jsx';
+import Cargando from '../../components/Cargando.jsx';
 import Boton from '../../components/Boton.jsx';
 import CampoFormulario from '../../components/CampoFormulario.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
-import { actualizar, crear, listar, obtener } from '../../data/db.js';
+import { actualizar, crear, listar } from '../../data/db.js';
+import { useEstadoColeccion } from '../../data/useColeccion.js';
 import { sinErrores, validarEmail, validarPassword, validarRequerido } from '../../utils/validaciones.js';
 
 export function validarUsuario(d, { editando }) {
@@ -19,14 +21,10 @@ export function validarUsuario(d, { editando }) {
 
 export default function AdminUsuarioForm() {
   const { id } = useParams();
-  const navegar = useNavigate();
-  const existente = id ? obtener('usuarios', id) : null;
-  const [datos, setDatos] = useState(
-    existente ? { ...existente, password: '' } : { nombre: '', apellidos: '', correo: '', password: '', rol: 'cliente' },
-  );
-  const [errores, setErrores] = useState({});
-  const [aviso, setAviso] = useState('');
+  const usuarios = useEstadoColeccion('usuarios');
+  const existente = id ? usuarios.datos.find((u) => String(u.id) === String(id)) : null;
 
+  if (id && !usuarios.cargado) return <Cargando />;
   if (id && !existente) {
     return (
       <EstadoVacio icono="bi-person-x" titulo="No encontramos ese usuario">
@@ -37,9 +35,20 @@ export default function AdminUsuarioForm() {
     );
   }
 
+  return <FormularioUsuario key={id ?? 'nuevo'} existente={existente} />;
+}
+
+function FormularioUsuario({ existente }) {
+  const navegar = useNavigate();
+  const [datos, setDatos] = useState(
+    existente ? { ...existente, password: '' } : { nombre: '', apellidos: '', correo: '', password: '', rol: 'cliente' },
+  );
+  const [errores, setErrores] = useState({});
+  const [aviso, setAviso] = useState('');
+
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
-  const guardar = (evento) => {
+  const guardar = async (evento) => {
     evento.preventDefault();
     const nuevos = validarUsuario(datos, { editando: Boolean(existente) });
     setErrores(nuevos);
@@ -53,11 +62,26 @@ export default function AdminUsuarioForm() {
       return;
     }
 
-    const registro = { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo, rol: datos.rol };
-    if (datos.password) registro.password = datos.password;
-    if (existente) actualizar('usuarios', existente.id, registro);
-    else crear('usuarios', { telefono: '', region: '', comuna: '', calle: '', departamento: '', ...registro });
-    navegar('/admin/usuarios');
+    // PUT reemplaza el registro completo: se mantienen teléfono y dirección. Sin contraseña nueva, se conserva la actual.
+    const registro = {
+      telefono: existente?.telefono ?? '',
+      region: existente?.region ?? '',
+      comuna: existente?.comuna ?? '',
+      calle: existente?.calle ?? '',
+      departamento: existente?.departamento ?? '',
+      nombre: datos.nombre.trim(),
+      apellidos: datos.apellidos.trim(),
+      correo,
+      rol: datos.rol,
+      password: datos.password || null,
+    };
+    try {
+      if (existente) await actualizar('usuarios', existente.id, registro); // PUT /usuarios/{id}
+      else await crear('usuarios', registro); // POST /usuarios
+      navegar('/admin/usuarios');
+    } catch (error) {
+      setAviso(error.message);
+    }
   };
 
   return (
@@ -90,6 +114,7 @@ export default function AdminUsuarioForm() {
           onChange={cambiar('rol')}
           opciones={[
             { valor: 'cliente', etiqueta: 'Cliente' },
+            { valor: 'vendedor', etiqueta: 'Vendedor' },
             { valor: 'admin', etiqueta: 'Administrador' },
           ]}
         />

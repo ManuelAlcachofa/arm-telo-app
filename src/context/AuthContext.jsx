@@ -1,81 +1,99 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { actualizar, crear, listar } from '../data/db.js';
-import { useColeccion } from '../data/useColeccion.js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { olvidar } from '../data/db.js';
+import {
+  EVENTO_SESION_EXPIRADA,
+  api,
+  borrarSesion,
+  guardarSesion,
+  leerToken,
+  leerUsuarioGuardado,
+} from '../services/api.js';
 
-const CLAVE_SESION = 'armatelo:sesion';
-
-function leerSesion() {
-  try {
-    return window.localStorage.getItem(CLAVE_SESION);
-  } catch {
-    return null;
-  }
-}
-
-function guardarSesion(id) {
-  try {
-    if (id === null) window.localStorage.removeItem(CLAVE_SESION);
-    else window.localStorage.setItem(CLAVE_SESION, String(id));
-  } catch {
-    // sin almacenamiento disponible
-  }
-}
+// Colecciones que dependen de quién inició sesión (se vuelven a pedir al entrar o salir).
+const SEGUN_SESION = ['ordenes', 'usuarios'];
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const usuarios = useColeccion('usuarios');
-  const [sesionId, setSesionId] = useState(leerSesion);
+  // La sesión se lee del navegador para que no se pierda al recargar la página.
+  const [usuario, setUsuario] = useState(() => (leerToken() ? leerUsuarioGuardado() : null));
 
-  const usuario = useMemo(
-    () => usuarios.find((u) => String(u.id) === String(sesionId)) ?? null,
-    [usuarios, sesionId],
-  );
-
-  const iniciarSesion = useCallback((correo, password) => {
-    const encontrado = listar('usuarios').find(
-      (u) => u.correo.toLowerCase() === String(correo).trim().toLowerCase() && u.password === password,
-    );
-    if (!encontrado) return { ok: false, error: 'Correo o contraseña incorrectos.' };
-    guardarSesion(encontrado.id);
-    setSesionId(String(encontrado.id));
-    return { ok: true, usuario: encontrado };
-  }, []);
-
-  const registrar = useCallback((datos) => {
-    const correo = String(datos.correo).trim().toLowerCase();
-    if (listar('usuarios').some((u) => u.correo.toLowerCase() === correo)) {
-      return { ok: false, error: 'Ya existe una cuenta con ese correo.' };
-    }
-    const nuevo = crear('usuarios', {
-      telefono: '',
-      region: '',
-      comuna: '',
-      calle: '',
-      departamento: '',
-      ...datos,
-      correo,
-      rol: 'cliente',
-    });
-    guardarSesion(nuevo.id);
-    setSesionId(String(nuevo.id));
-    return { ok: true, usuario: nuevo };
+  const abrirSesion = useCallback((respuesta) => {
+    guardarSesion(respuesta.token, respuesta.usuario);
+    olvidar(SEGUN_SESION);
+    setUsuario(respuesta.usuario);
   }, []);
 
   const cerrarSesion = useCallback(() => {
-    guardarSesion(null);
-    setSesionId(null);
+    borrarSesion();
+    olvidar(SEGUN_SESION);
+    setUsuario(null);
   }, []);
 
-  const actualizarPerfil = useCallback((cambios) => {
-    if (!sesionId) return null;
-    return actualizar('usuarios', sesionId, cambios);
-  }, [sesionId]);
+  // Al abrir la tienda con una sesión guardada se renueva el token (y se actualizan los datos del usuario).
+  // Si el token ya no sirve, el backend responde 401 y la sesión se cierra.
+  useEffect(() => {
+    if (!leerToken()) return;
+    api('/auth/renovar', { metodo: 'POST' })
+      .then(abrirSesion)
+      .catch(() => {});
+  }, [abrirSesion]);
+
+  // api.js avisa cuando el backend rechaza el token en cualquier petición.
+  useEffect(() => {
+    const alExpirar = () => {
+      olvidar(SEGUN_SESION);
+      setUsuario(null);
+    };
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+  }, []);
+
+  const iniciarSesion = useCallback(
+    async (correo, password) => {
+      try {
+        const respuesta = await api('/auth/login', { metodo: 'POST', cuerpo: { correo: String(correo).trim(), password } });
+        abrirSesion(respuesta);
+        return { ok: true, usuario: respuesta.usuario };
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
+    },
+    [abrirSesion],
+  );
+
+  const registrar = useCallback(
+    async (datos) => {
+      try {
+        const respuesta = await api('/auth/registro', { metodo: 'POST', cuerpo: { ...datos, correo: String(datos.correo).trim() } });
+        abrirSesion(respuesta);
+        return { ok: true, usuario: respuesta.usuario };
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
+    },
+    [abrirSesion],
+  );
+
+  /** Edita los datos propios (PUT /usuarios/me). Devuelve { ok } o { ok: false, error }. */
+  const actualizarPerfil = useCallback(async (cambios) => {
+    try {
+      const actualizado = await api('/usuarios/me', { metodo: 'PUT', cuerpo: cambios });
+      guardarSesion(leerToken(), actualizado);
+      setUsuario(actualizado);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  }, []);
 
   const valor = useMemo(
     () => ({
       usuario,
       esAdmin: usuario?.rol === 'admin',
+      esVendedor: usuario?.rol === 'vendedor',
+      // Admin y vendedor entran al panel; el vendedor solo ve productos y órdenes.
+      puedeEntrarPanel: usuario?.rol === 'admin' || usuario?.rol === 'vendedor',
       iniciarSesion,
       registrar,
       cerrarSesion,

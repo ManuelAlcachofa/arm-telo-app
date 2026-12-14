@@ -33,8 +33,10 @@ export default function ResumenOrden({ orden, rotuloTotal = 'Total' }) {
       </dl>
       <TablaItems filas={filas} />
       <dl className="row justify-content-end text-end mb-0">
-        <dt className="col-6 col-md-3">Subtotal</dt>
+        <dt className="col-6 col-md-3">Subtotal neto</dt>
         <dd className="col-6 col-md-2">{formatoCLP(orden.subtotal)}</dd>
+        <dt className="col-6 col-md-3">IVA (19%)</dt>
+        <dd className="col-6 col-md-2">{formatoCLP(orden.iva ?? 0)}</dd>
         <dt className="col-6 col-md-3">Envío</dt>
         <dd className="col-6 col-md-2">{formatoCLP(orden.envio)}</dd>
         <dt className="col-6 col-md-3 fs-5">{rotuloTotal}</dt>

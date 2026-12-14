@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Alerta from '../../components/Alerta.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { eliminar } from '../../data/db.js';
@@ -7,9 +9,11 @@ import { useColeccion } from '../../data/useColeccion.js';
 export default function AdminUsuarios() {
   const usuarios = useColeccion('usuarios');
   const { usuario: actual } = useAuth();
+  const [aviso, setAviso] = useState('');
 
   const borrar = (u) => {
-    if (window.confirm(`¿Eliminar a ${u.nombre} ${u.apellidos}?`)) eliminar('usuarios', u.id);
+    if (!window.confirm(`¿Eliminar a ${u.nombre} ${u.apellidos}?`)) return;
+    eliminar('usuarios', u.id).catch((error) => setAviso(error.message)); // DELETE /usuarios/{id}
   };
 
   return (
@@ -22,6 +26,7 @@ export default function AdminUsuarios() {
         </Link>
       </div>
 
+      <Alerta mensaje={aviso} onCerrar={() => setAviso('')} />
       {usuarios.length === 0 ? (
         <EstadoVacio icono="bi-people" titulo="No hay usuarios" />
       ) : (
@@ -43,8 +48,8 @@ export default function AdminUsuarios() {
                   </td>
                   <td>{u.correo}</td>
                   <td>
-                    <span className={`badge text-bg-${u.rol === 'admin' ? 'primary' : 'secondary'}`}>
-                      {u.rol === 'admin' ? 'Administrador' : 'Cliente'}
+                    <span className={`badge text-bg-${{ admin: 'primary', vendedor: 'info' }[u.rol] ?? 'secondary'}`}>
+                      {{ admin: 'Administrador', vendedor: 'Vendedor' }[u.rol] ?? 'Cliente'}
                     </span>
                   </td>
                   <td className="text-nowrap">

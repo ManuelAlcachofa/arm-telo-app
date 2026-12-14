@@ -1,29 +1,31 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 
+// `roles` indica quién ve cada opción del menú.
 const ENLACES = [
-  { a: '/admin', texto: 'Dashboard', icono: 'bi-speedometer2', exacto: true },
-  { a: '/admin/ordenes', texto: 'Órdenes', icono: 'bi-receipt' },
-  { a: '/admin/productos', texto: 'Productos', icono: 'bi-box-seam' },
-  { a: '/admin/categorias', texto: 'Categorías', icono: 'bi-tags' },
-  { a: '/admin/usuarios', texto: 'Usuarios', icono: 'bi-people' },
-  { a: '/admin/reportes', texto: 'Reportes', icono: 'bi-bar-chart-line' },
+  { a: '/admin', texto: 'Dashboard', icono: 'bi-speedometer2', exacto: true, roles: ['admin'] },
+  { a: '/admin/ordenes', texto: 'Órdenes', icono: 'bi-receipt', roles: ['admin', 'vendedor'] },
+  { a: '/admin/productos', texto: 'Productos', icono: 'bi-box-seam', roles: ['admin', 'vendedor'] },
+  { a: '/admin/categorias', texto: 'Categorías', icono: 'bi-tags', roles: ['admin'] },
+  { a: '/admin/usuarios', texto: 'Usuarios', icono: 'bi-people', roles: ['admin'] },
+  { a: '/admin/reportes', texto: 'Reportes', icono: 'bi-bar-chart-line', roles: ['admin'] },
 ];
 
 /** Estructura del panel de administración: menú lateral y área de contenido. */
 export default function AdminLayout() {
-  const { usuario, cerrarSesion } = useAuth();
+  const { usuario, esVendedor, cerrarSesion } = useAuth();
+  const enlaces = ENLACES.filter((e) => e.roles.includes(usuario?.rol));
   const navegar = useNavigate();
 
   return (
     <div className="admin d-flex flex-column flex-lg-row min-vh-100">
       <aside className="admin-lateral p-3">
-        <Link to="/admin" className="marca d-block mb-1 text-decoration-none">
+        <Link to={esVendedor ? '/admin/ordenes' : '/admin'} className="marca d-block mb-1 text-decoration-none">
           ARMA<span>TELO</span>
         </Link>
-        <small className="text-secondary d-block mb-3">Panel de administración</small>
+        <small className="text-secondary d-block mb-3">{esVendedor ? 'Panel del vendedor' : 'Panel de administración'}</small>
         <nav className="nav nav-pills flex-row flex-lg-column gap-1" aria-label="Menú del administrador">
-          {ENLACES.map((e) => (
+          {enlaces.map((e) => (
             <NavLink key={e.a} to={e.a} end={e.exacto} className="nav-link">
               <i className={`bi ${e.icono} me-2`} aria-hidden="true" />
               {e.texto}

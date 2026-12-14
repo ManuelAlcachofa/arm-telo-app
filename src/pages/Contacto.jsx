@@ -12,13 +12,14 @@ export default function Contacto() {
   const [datos, setDatos] = useState(VACIO);
   const [errores, setErrores] = useState({});
   const [enviado, setEnviado] = useState(false);
+  const [aviso, setAviso] = useState('');
 
   const cambiar = (campo) => (e) => {
     setEnviado(false);
     setDatos((d) => ({ ...d, [campo]: e.target.value }));
   };
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault();
     const nuevos = {
       nombre: validarRequerido(datos.nombre, 'el nombre'),
@@ -28,14 +29,20 @@ export default function Contacto() {
     };
     setErrores(nuevos);
     if (!sinErrores(nuevos)) return;
-    crear('mensajes', { ...datos, fecha: new Date().toISOString() });
-    setDatos(VACIO);
-    setEnviado(true);
+    setAviso('');
+    try {
+      await crear('mensajes', datos); // POST /mensajes
+      setDatos(VACIO);
+      setEnviado(true);
+    } catch (error) {
+      setAviso(error.message);
+    }
   };
 
   return (
     <Pagina titulo="Contacto" subtitulo="Escríbenos y te responderemos a la brevedad." ancho="contenedor-formulario">
       <Alerta tipo="success" mensaje={enviado ? '¡Gracias! Recibimos tu mensaje.' : ''} />
+      <Alerta mensaje={aviso} />
       <form onSubmit={enviar} noValidate className="card p-4">
         <CampoFormulario id="nombre" etiqueta="Nombre" requerido valor={datos.nombre} onChange={cambiar('nombre')} error={errores.nombre} />
         <CampoFormulario id="correo" etiqueta="Correo electrónico" tipo="email" requerido valor={datos.correo} onChange={cambiar('correo')} error={errores.correo} />

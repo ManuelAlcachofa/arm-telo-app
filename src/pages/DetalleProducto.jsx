@@ -8,18 +8,22 @@ import ListaProductos from '../components/ListaProductos.jsx';
 import Pagina from '../components/Pagina.jsx';
 import PrecioProducto from '../components/PrecioProducto.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
-import { useColeccion } from '../data/useColeccion.js';
+import Cargando from '../components/Cargando.jsx';
+import { useColeccion, useEstadoColeccion } from '../data/useColeccion.js';
 import { stockNumerico, textoStock, tieneStock } from '../utils/productos.js';
 
 export default function DetalleProducto() {
   const { id } = useParams();
-  const productos = useColeccion('productos');
+  const estadoProductos = useEstadoColeccion('productos');
+  const productos = estadoProductos.datos;
   const categorias = useColeccion('categorias');
   const { agregar } = useCarrito();
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
 
   const producto = productos.find((p) => String(p.id) === String(id));
+
+  if (!estadoProductos.cargado) return <Pagina><Cargando /></Pagina>;
 
   if (!producto) {
     return (

@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { listar } from '../../data/db.js';
-import { crearProducto, limpiarTodo, renderizarConApp } from '../../test/ayudas.jsx';
+import { crearProducto, iniciarSesionComo, limpiarTodo, renderizarConApp, hasta } from '../../test/ayudas.jsx';
+import { datosServidor } from '../../test/servidorFalso.js';
 import App from '../../App.jsx';
 import AdminProductos from './AdminProductos.jsx';
 import { validarProducto } from './AdminProductoForm.jsx';
@@ -40,12 +41,14 @@ describe('Panel de administración', () => {
   });
 
   describe('<AdminProductos />', () => {
-    it('muestra un mensaje cuando todavía no hay productos', () => {
+    beforeEach(() => iniciarSesionComo('admin@armatelo.cl'));
+
+    it('muestra un mensaje cuando el backend no tiene productos', async () => {
       renderizarConApp(<AdminProductos />);
-      expect(screen.getByText('Aún no hay productos')).toBeTruthy();
+      expect(await screen.findByText('Aún no hay productos')).toBeTruthy();
     });
 
-    it('elimina un producto después de confirmar', () => {
+    it('elimina un producto con DELETE /productos/{id} después de confirmar', async () => {
       crearProducto({ nombre: 'Producto uno' });
       crearProducto({ nombre: 'Producto dos' });
       const confirmar = spyOn(window, 'confirm').and.returnValue(true);
@@ -55,7 +58,9 @@ describe('Panel de administración', () => {
       fireEvent.click(within(fila).getByRole('button', { name: 'Eliminar' }));
 
       expect(confirmar).toHaveBeenCalled();
+      await hasta(() => listar('productos').length === 1);
       expect(listar('productos').map((p) => p.nombre)).toEqual(['Producto dos']);
+      expect(datosServidor().productos.map((p) => p.nombre)).toEqual(['Producto dos']);
     });
 
     it('no elimina nada si se cancela la confirmación', () => {
@@ -64,6 +69,7 @@ describe('Panel de administración', () => {
       renderizarConApp(<AdminProductos />);
       fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
       expect(listar('productos').length).toBe(1);
+      expect(datosServidor().productos.length).toBe(1);
     });
   });
 
@@ -74,9 +80,36 @@ describe('Panel de administración', () => {
     });
 
     it('deja entrar al administrador', () => {
-      window.localStorage.setItem('armatelo:sesion', '1');
+      iniciarSesionComo('admin@armatelo.cl');
       renderizarConApp(<App />, { ruta: '/admin' });
       expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeTruthy();
+    });
+
+    it('al vendedor lo manda a órdenes y solo le muestra órdenes y productos en el menú', () => {
+      iniciarSesionComo('vendedor@armatelo.cl');
+      renderizarConApp(<App />, { ruta: '/admin' });
+      expect(screen.getByRole('heading', { name: 'Órdenes y boletas' })).toBeTruthy();
+      const menu = within(screen.getByRole('navigation', { name: 'Menú del administrador' }));
+      expect(menu.queryByText('Usuarios')).toBeNull();
+      expect(menu.queryByText('Dashboard')).toBeNull();
+      expect(menu.getByText('Productos')).toBeTruthy();
+    });
+
+    it('el vendedor ve los productos pero no puede editarlos ni eliminarlos', () => {
+      crearProducto({ nombre: 'Producto uno' });
+      iniciarSesionComo('vendedor@armatelo.cl');
+      renderizarConApp(<App />, { ruta: '/admin/productos' });
+      expect(screen.getByText('Producto uno')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull();
+      expect(screen.getByRole('link', { name: 'Ver detalle' })).toBeTruthy();
+    });
+
+    it('si el backend rechaza el token, se cierra la sesión y pide volver a entrar', async () => {
+      window.localStorage.setItem('armatelo:token', 'token-999');
+      window.localStorage.setItem('armatelo:usuario', JSON.stringify({ id: 999, rol: 'admin', correo: 'x@x.cl' }));
+      renderizarConApp(<App />, { ruta: '/admin' });
+      expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeTruthy();
+      expect(window.localStorage.getItem('armatelo:token')).toBeNull();
     });
   });
 });

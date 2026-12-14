@@ -8,7 +8,7 @@ import { formatoCLP } from '../utils/formato.js';
 import { precioFinal, stockNumerico } from '../utils/productos.js';
 
 export default function Carrito() {
-  const { items, total, cambiarCantidad, quitar, vaciar } = useCarrito();
+  const { items, subtotal, iva, total, cambiarCantidad, quitar, vaciar } = useCarrito();
 
   if (items.length === 0) {
     return (
@@ -43,6 +43,9 @@ export default function Carrito() {
       <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-3">
         <Boton etiqueta="Vaciar carrito" variante="outline-secondary" onClick={vaciar} />
         <div className="text-sm-end">
+          <div className="text-secondary small">
+            Subtotal neto {formatoCLP(subtotal)} · IVA (19%) {formatoCLP(iva)}
+          </div>
           <p className="fs-5 mb-2">
             Total: <strong className="text-ember">{formatoCLP(total)}</strong>
           </p>

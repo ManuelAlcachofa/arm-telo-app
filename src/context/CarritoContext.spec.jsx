@@ -28,11 +28,11 @@ describe('carritoReducer', () => {
 
 describe('CarritoProvider', () => {
   function Sonda({ producto }) {
-    const { items, total, cantidadTotal, agregar, quitar } = useCarrito();
+    const { items, subtotal, iva, total, cantidadTotal, agregar, quitar } = useCarrito();
     return (
       <div>
         <p data-testid="resumen">
-          {cantidadTotal} unidades, total {total}, líneas {items.length}
+          {cantidadTotal} unidades, neto {subtotal}, iva {iva}, total {total}, líneas {items.length}
         </p>
         <button type="button" onClick={() => agregar(producto)}>
           sumar
@@ -46,12 +46,12 @@ describe('CarritoProvider', () => {
 
   beforeEach(limpiarTodo);
 
-  it('calcula el total y la cantidad al agregar productos', () => {
+  it('calcula el subtotal, el IVA y el total al agregar productos', () => {
     const producto = crearProducto({ precio: 1000, precioOferta: 900, stock: 5 });
     renderizarConApp(<Sonda producto={producto} />);
     fireEvent.click(screen.getByText('sumar'));
     fireEvent.click(screen.getByText('sumar'));
-    expect(screen.getByTestId('resumen').textContent).toBe('2 unidades, total 1800, líneas 1');
+    expect(screen.getByTestId('resumen').textContent).toBe('2 unidades, neto 1800, iva 342, total 2142, líneas 1');
   });
 
   it('guarda el carrito en localStorage para que sobreviva a recargar', () => {

@@ -1,97 +1,180 @@
-// "Base de datos" simulada en JavaScript con persistencia en localStorage.
-// Ofrece operaciones CRUD genéricas sobre colecciones (productos, categorias, usuarios, ordenes, mensajes)
-// y un mecanismo de suscripción para que los componentes de React se actualicen en tiempo real.
-import { SEMILLAS } from './seed.js';
+// Datos de la tienda en el frontend: una caché en memoria de lo que entrega el backend (API REST).
+// Las pantallas leen de aquí con useColeccion() y se actualizan solas cuando los datos cambian.
+// Crear, actualizar y eliminar llaman al backend y, si responde bien, actualizan la caché.
+import { api, leerUsuarioGuardado } from '../services/api.js';
 
-const PREFIJO = 'armatelo:';
 export const COLECCIONES = ['productos', 'categorias', 'usuarios', 'ordenes', 'mensajes'];
 
-const cache = {};
+const vacio = (texto) => (texto === null || texto === undefined ? '' : texto);
+
+/** El backend usa null para "sin oferta" o "stock por definir"; los formularios usan ''. */
+function normalizarProducto(p) {
+  return {
+    ...p,
+    marca: vacio(p.marca),
+    descripcion: vacio(p.descripcion),
+    imagen: vacio(p.imagen),
+    precioOferta: vacio(p.precioOferta),
+    stock: vacio(p.stock),
+  };
+}
+
+function productoParaEnviar(p) {
+  const nulo = (v) => (v === '' || v === undefined ? null : v);
+  return { ...p, precioOferta: nulo(p.precioOferta), stock: nulo(p.stock), marca: nulo(p.marca), imagen: nulo(p.imagen) };
+}
+
+function normalizarUsuario(u) {
+  const copia = { ...u };
+  ['telefono', 'region', 'comuna', 'calle', 'departamento'].forEach((c) => {
+    copia[c] = vacio(copia[c]);
+  });
+  return copia;
+}
+
+/** El backend llama "entrega" al tipo de entrega; las pantallas usan "entregaId". */
+export function normalizarOrden(o) {
+  return { ...o, entregaId: o.entrega, direccion: o.direccion ?? {} };
+}
+
+const mismo = (x) => x;
+
+/** Cómo se lee y se escribe cada colección en la API. */
+const RECURSOS = {
+  productos: { ruta: '/productos', normalizar: normalizarProducto, enviar: productoParaEnviar },
+  categorias: { ruta: '/categorias' },
+  usuarios: { ruta: '/usuarios', normalizar: normalizarUsuario },
+  mensajes: { ruta: '/mensajes' },
+  ordenes: {
+    ruta: '/ordenes',
+    normalizar: normalizarOrden,
+    // Admin y vendedor ven todas las órdenes; un cliente solo las suyas; un invitado ninguna.
+    rutaListar: () => {
+      const usuario = leerUsuarioGuardado();
+      if (!usuario) return null;
+      return ['admin', 'vendedor'].includes(usuario.rol) ? '/ordenes' : '/ordenes/mias';
+    },
+  },
+};
+
+const ESTADO_INICIAL = { datos: [], cargado: false, error: '' };
+let estados = {};
+const pendientes = {};
+let generacion = 0; // cambia al iniciar/cerrar sesión para descartar respuestas viejas
 const oyentes = new Set();
 
-function leerAlmacenamiento(coleccion) {
-  try {
-    const crudo = window.localStorage.getItem(PREFIJO + coleccion);
-    return crudo ? JSON.parse(crudo) : null;
-  } catch {
-    return null;
-  }
+function avisar() {
+  oyentes.forEach((fn) => fn());
 }
 
-function escribirAlmacenamiento(coleccion, datos) {
-  try {
-    window.localStorage.setItem(PREFIJO + coleccion, JSON.stringify(datos));
-  } catch {
-    // Si el navegador bloquea el almacenamiento, los datos viven solo en memoria.
-  }
+function fijar(coleccion, cambios) {
+  estados = { ...estados, [coleccion]: { ...estadoDe(coleccion), ...cambios } };
+  avisar();
 }
 
-function guardar(coleccion, datos) {
-  cache[coleccion] = datos;
-  escribirAlmacenamiento(coleccion, datos);
-  oyentes.forEach((avisar) => avisar());
+const normalizador = (coleccion) => RECURSOS[coleccion]?.normalizar ?? mismo;
+
+/** Estado de una colección: { datos, cargado, error }. */
+export function estadoDe(coleccion) {
+  return estados[coleccion] ?? ESTADO_INICIAL;
 }
 
-/** READ: devuelve la lista completa. La referencia no cambia mientras no haya modificaciones. */
+/** READ (desde la caché): lista completa de una colección. */
 export function listar(coleccion) {
-  if (!cache[coleccion]) {
-    const guardado = leerAlmacenamiento(coleccion);
-    cache[coleccion] = guardado ?? JSON.parse(JSON.stringify(SEMILLAS[coleccion] ?? []));
-    if (guardado === null) escribirAlmacenamiento(coleccion, cache[coleccion]);
-  }
-  return cache[coleccion];
+  return estadoDe(coleccion).datos;
 }
 
-/** READ: devuelve un registro por id (o null). */
+/** READ (desde la caché): un registro por id, o null. */
 export function obtener(coleccion, id) {
   return listar(coleccion).find((x) => String(x.id) === String(id)) ?? null;
 }
 
-/** CREATE: agrega un registro y le asigna un id autoincremental. */
-export function crear(coleccion, datos) {
+/** Deja una colección cargada con estos datos (ya normalizados). */
+export function sembrar(coleccion, datos) {
+  fijar(coleccion, { datos, cargado: true, error: '' });
+}
+
+/** Agrega o reemplaza un registro en la caché (por ejemplo, una orden recién pagada). */
+export function guardarEnCache(coleccion, registro) {
+  const normal = normalizador(coleccion)(registro);
   const lista = listar(coleccion);
-  const id = lista.reduce((mayor, x) => Math.max(mayor, Number(x.id) || 0), 0) + 1;
-  const nuevo = { ...datos, id };
-  guardar(coleccion, [...lista, nuevo]);
-  return nuevo;
-}
-
-/** UPDATE: mezcla los cambios en un registro existente. Devuelve el registro o null si no existe. */
-export function actualizar(coleccion, id, cambios) {
-  let resultado = null;
-  const lista = listar(coleccion).map((x) => {
-    if (String(x.id) !== String(id)) return x;
-    resultado = { ...x, ...cambios, id: x.id };
-    return resultado;
+  const existe = lista.some((x) => String(x.id) === String(normal.id));
+  fijar(coleccion, {
+    datos: existe ? lista.map((x) => (String(x.id) === String(normal.id) ? normal : x)) : [...lista, normal],
   });
-  if (resultado) guardar(coleccion, lista);
-  return resultado;
+  return normal;
 }
 
-/** DELETE: elimina un registro. Devuelve true si existía. */
-export function eliminar(coleccion, id) {
-  const antes = listar(coleccion);
-  const despues = antes.filter((x) => String(x.id) !== String(id));
-  if (despues.length === antes.length) return false;
-  guardar(coleccion, despues);
+/** READ (desde la API): trae la colección del backend. Si ya estaba cargada, no vuelve a pedirla salvo con `forzar`. */
+export function cargar(coleccion, { forzar = false } = {}) {
+  if (pendientes[coleccion]) return pendientes[coleccion];
+  if (!forzar && estadoDe(coleccion).cargado) return Promise.resolve(listar(coleccion));
+
+  const recurso = RECURSOS[coleccion];
+  const ruta = recurso.rutaListar ? recurso.rutaListar() : recurso.ruta;
+  if (!ruta) {
+    sembrar(coleccion, []);
+    return Promise.resolve([]);
+  }
+  const esta = generacion;
+  pendientes[coleccion] = api(ruta)
+    .then((datos) => {
+      if (esta !== generacion) return listar(coleccion);
+      sembrar(coleccion, (datos ?? []).map(normalizador(coleccion)));
+      return listar(coleccion);
+    })
+    .catch((error) => {
+      if (esta !== generacion) return listar(coleccion);
+      fijar(coleccion, { cargado: true, error: error.message });
+      return listar(coleccion);
+    })
+    .finally(() => {
+      delete pendientes[coleccion];
+    });
+  return pendientes[coleccion];
+}
+
+/** Marca colecciones como no cargadas (al iniciar o cerrar sesión cambia lo que se puede ver). */
+export function olvidar(colecciones = COLECCIONES) {
+  generacion += 1;
+  colecciones.forEach((c) => delete pendientes[c]);
+  colecciones.forEach((c) => {
+    if (estados[c]) estados = { ...estados, [c]: ESTADO_INICIAL };
+  });
+  avisar();
+}
+
+/** CREATE: POST al backend. Devuelve el registro creado. */
+export async function crear(coleccion, datos) {
+  const recurso = RECURSOS[coleccion];
+  const creado = await api(recurso.ruta, { metodo: 'POST', cuerpo: (recurso.enviar ?? mismo)(datos) });
+  return guardarEnCache(coleccion, creado);
+}
+
+/** UPDATE: PUT al backend con el registro completo. Devuelve el registro actualizado. */
+export async function actualizar(coleccion, id, datos) {
+  const recurso = RECURSOS[coleccion];
+  const actualizado = await api(`${recurso.ruta}/${id}`, { metodo: 'PUT', cuerpo: (recurso.enviar ?? mismo)(datos) });
+  return guardarEnCache(coleccion, actualizado);
+}
+
+/** DELETE: elimina en el backend y lo quita de la caché. */
+export async function eliminar(coleccion, id) {
+  await api(`${RECURSOS[coleccion].ruta}/${id}`, { metodo: 'DELETE' });
+  fijar(coleccion, { datos: listar(coleccion).filter((x) => String(x.id) !== String(id)) });
   return true;
 }
 
 /** Permite que React se entere de los cambios (se usa con useSyncExternalStore). */
-export function suscribir(avisar) {
-  oyentes.add(avisar);
-  return () => oyentes.delete(avisar);
+export function suscribir(fn) {
+  oyentes.add(fn);
+  return () => oyentes.delete(fn);
 }
 
-/** Borra todo y vuelve a los datos iniciales (útil para pruebas). */
+/** Vacía la caché (se usa en las pruebas). */
 export function reiniciarDB() {
-  COLECCIONES.forEach((c) => {
-    delete cache[c];
-    try {
-      window.localStorage.removeItem(PREFIJO + c);
-    } catch {
-      // sin almacenamiento disponible
-    }
-  });
-  oyentes.forEach((avisar) => avisar());
+  estados = {};
+  generacion += 1;
+  Object.keys(pendientes).forEach((c) => delete pendientes[c]);
+  avisar();
 }

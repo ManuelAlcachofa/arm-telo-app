@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Alerta from '../../components/Alerta.jsx';
 import CampoFormulario from '../../components/CampoFormulario.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { eliminar } from '../../data/db.js';
 import { useColeccion } from '../../data/useColeccion.js';
 import { formatoCLP } from '../../utils/formato.js';
@@ -11,17 +13,26 @@ export default function AdminProductos() {
   const productos = useColeccion('productos');
   const categorias = useColeccion('categorias');
   const [texto, setTexto] = useState('');
+  const [aviso, setAviso] = useState('');
+  // El vendedor solo puede ver la lista y el detalle; crear, editar y eliminar es del administrador.
+  const { esAdmin } = useAuth();
 
   const visibles = productos.filter((p) => `${p.nombre} ${p.marca ?? ''}`.toLowerCase().includes(texto.trim().toLowerCase()));
 
-  const borrar = (producto) => {
-    if (window.confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer.`)) eliminar('productos', producto.id);
+  const borrar = async (producto) => {
+    if (!window.confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer.`)) return;
+    try {
+      await eliminar('productos', producto.id); // DELETE /productos/{id}
+    } catch (error) {
+      setAviso(error.message);
+    }
   };
 
   return (
     <>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 className="h3 mb-0">Productos</h1>
+        {esAdmin && (
         <div className="d-flex flex-wrap gap-2">
           <Link to="/admin/productos/criticos" className="btn btn-outline-warning btn-sm">
             Productos críticos
@@ -34,13 +45,17 @@ export default function AdminProductos() {
             Nuevo producto
           </Link>
         </div>
+        )}
       </div>
 
+      <Alerta mensaje={aviso} onCerrar={() => setAviso('')} />
       {productos.length === 0 ? (
         <EstadoVacio icono="bi-box-seam" titulo="Aún no hay productos" texto="Agrega el primero para que aparezca en la tienda.">
-          <Link to="/admin/productos/nuevo" className="btn btn-primary">
-            Agregar producto
-          </Link>
+          {esAdmin && (
+            <Link to="/admin/productos/nuevo" className="btn btn-primary">
+              Agregar producto
+            </Link>
+          )}
         </EstadoVacio>
       ) : (
         <>
@@ -74,12 +89,20 @@ export default function AdminProductos() {
                       {esCritico(p) && <span className="badge text-bg-warning ms-2">Crítico</span>}
                     </td>
                     <td className="text-nowrap">
-                      <Link to={`/admin/productos/${p.id}/editar`} className="btn btn-outline-primary btn-sm me-1">
-                        Editar
-                      </Link>
-                      <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => borrar(p)}>
-                        Eliminar
-                      </button>
+                      {esAdmin ? (
+                        <>
+                          <Link to={`/admin/productos/${p.id}/editar`} className="btn btn-outline-primary btn-sm me-1">
+                            Editar
+                          </Link>
+                          <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => borrar(p)}>
+                            Eliminar
+                          </button>
+                        </>
+                      ) : (
+                        <Link to={`/productos/${p.id}`} className="btn btn-outline-primary btn-sm">
+                          Ver detalle
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

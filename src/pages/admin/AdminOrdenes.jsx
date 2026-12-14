@@ -9,7 +9,7 @@ import { formatoCLP, formatoFecha } from '../../utils/formato.js';
 export default function AdminOrdenes() {
   const ordenes = useColeccion('ordenes');
   const [estado, setEstado] = useState('');
-  const visibles = [...ordenes].reverse().filter((o) => !estado || o.estado === estado);
+  const visibles = [...ordenes].sort((a, b) => b.id - a.id).filter((o) => !estado || o.estado === estado);
 
   return (
     <>

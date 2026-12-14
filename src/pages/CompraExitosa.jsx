@@ -5,15 +5,17 @@ import Boton from '../components/Boton.jsx';
 import EstadoVacio from '../components/EstadoVacio.jsx';
 import Pagina from '../components/Pagina.jsx';
 import ResumenOrden from '../components/ResumenOrden.jsx';
-import { useColeccion } from '../data/useColeccion.js';
+import Cargando from '../components/Cargando.jsx';
+import { useOrden } from '../data/useColeccion.js';
 import { codigoOrden } from '../services/compras.js';
 import { formatoFecha } from '../utils/formato.js';
 
 export default function CompraExitosa() {
   const { id } = useParams();
-  const ordenes = useColeccion('ordenes');
+  const { orden, cargando } = useOrden(id); // GET /ordenes/{id}
   const [enviada, setEnviada] = useState(false);
-  const orden = ordenes.find((o) => String(o.id) === String(id));
+
+  if (cargando) return <Pagina><Cargando /></Pagina>;
 
   if (!orden || orden.estado !== 'pagada') {
     return (

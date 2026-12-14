@@ -7,18 +7,20 @@ import EstadoVacio from '../components/EstadoVacio.jsx';
 import Pagina from '../components/Pagina.jsx';
 import ResumenOrden from '../components/ResumenOrden.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
-import { useColeccion } from '../data/useColeccion.js';
+import Cargando from '../components/Cargando.jsx';
+import { useOrden } from '../data/useColeccion.js';
 import { RESULTADOS_PAGO, pagarOrden } from '../services/compras.js';
 
 export default function CompraError() {
   const { id } = useParams();
-  const ordenes = useColeccion('ordenes');
+  const { orden, cargando } = useOrden(id); // GET /ordenes/{id}
   const { vaciar } = useCarrito();
   const navegar = useNavigate();
   const [resultado, setResultado] = useState('aprobado');
   const [procesando, setProcesando] = useState(false);
   const [aviso, setAviso] = useState('');
-  const orden = ordenes.find((o) => String(o.id) === String(id));
+
+  if (cargando) return <Pagina><Cargando /></Pagina>;
 
   if (!orden || orden.estado !== 'rechazada') {
     return (

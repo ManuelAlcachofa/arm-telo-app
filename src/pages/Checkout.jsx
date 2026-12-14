@@ -9,6 +9,7 @@ import SelectorRegionComuna from '../components/SelectorRegionComuna.jsx';
 import TablaItems from '../components/TablaItems.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
+import { recordarCompra } from '../data/useColeccion.js';
 import { OPCIONES_ENTREGA, RESULTADOS_PAGO, calcularTotales, crearOrden, pagarOrden, productosSinStock } from '../services/compras.js';
 import { formatoCLP } from '../utils/formato.js';
 import { precioFinal, stockNumerico } from '../utils/productos.js';
@@ -49,7 +50,7 @@ export default function Checkout() {
   }
 
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
-  const { subtotal, envio, total } = calcularTotales(items, datos.entrega);
+  const { subtotal, iva, envio, total } = calcularTotales(items, datos.entrega);
   const despacho = datos.entrega === 'despacho';
 
   const validar = () => ({
@@ -75,15 +76,24 @@ export default function Checkout() {
     }
 
     setProcesando(true);
-    const orden = crearOrden({
-      cliente: { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo: datos.correo.trim() },
-      direccion: despacho
-        ? { calle: datos.calle.trim(), departamento: datos.departamento.trim(), region: datos.region, comuna: datos.comuna, indicaciones: datos.indicaciones.trim() }
-        : {},
-      entregaId: datos.entrega,
-      items,
-      usuarioId: usuario?.id ?? null,
-    });
+    let orden;
+    try {
+      // 1) POST /ordenes: el backend valida el stock y calcula subtotal, IVA, envío y total.
+      orden = await crearOrden({
+        cliente: { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo: datos.correo.trim() },
+        direccion: despacho
+          ? { calle: datos.calle.trim(), departamento: datos.departamento.trim(), region: datos.region, comuna: datos.comuna, indicaciones: datos.indicaciones.trim() }
+          : null,
+        entregaId: datos.entrega,
+        items,
+      });
+    } catch (error) {
+      setProcesando(false);
+      setAviso(error.message);
+      return;
+    }
+    recordarCompra(orden);
+    // 2) POST /ordenes/{id}/pago: pago simulado.
     const respuesta = await pagarOrden(orden.id, datos.resultado);
     if (respuesta.ok) {
       vaciar();
@@ -188,7 +198,7 @@ export default function Checkout() {
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 border-top pt-3">
           <div>
             <div className="text-secondary small">
-              Subtotal {formatoCLP(subtotal)} · Envío {formatoCLP(envio)}
+              Subtotal neto {formatoCLP(subtotal)} · IVA (19%) {formatoCLP(iva)} · Envío {formatoCLP(envio)}
             </div>
             <div className="fs-5">
               Total a pagar: <strong className="text-ember">{formatoCLP(total)}</strong>

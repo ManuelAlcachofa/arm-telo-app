@@ -17,7 +17,8 @@ export default function AdminCategorias() {
       return;
     }
     setAviso('');
-    if (window.confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) eliminar('categorias', categoria.id);
+    if (!window.confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) return;
+    eliminar('categorias', categoria.id).catch((error) => setAviso(error.message)); // DELETE /categorias/{id}
   };
 
   return (

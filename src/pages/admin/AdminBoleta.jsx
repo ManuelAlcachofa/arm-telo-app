@@ -3,14 +3,16 @@ import Boton from '../../components/Boton.jsx';
 import EstadoOrden from '../../components/EstadoOrden.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
 import ResumenOrden from '../../components/ResumenOrden.jsx';
-import { useColeccion } from '../../data/useColeccion.js';
+import Cargando from '../../components/Cargando.jsx';
+import { useOrden } from '../../data/useColeccion.js';
 import { codigoOrden } from '../../services/compras.js';
 import { formatoFecha } from '../../utils/formato.js';
 
 export default function AdminBoleta() {
   const { id } = useParams();
-  const ordenes = useColeccion('ordenes');
-  const orden = ordenes.find((o) => String(o.id) === String(id));
+  const { orden, cargando } = useOrden(id); // GET /ordenes/{id}
+
+  if (cargando) return <Cargando />;
 
   if (!orden) {
     return (
