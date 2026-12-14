@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { CarritoProvider } from '../context/CarritoContext.jsx';
+<<<<<<< HEAD
 import { normalizarOrden, reiniciarDB, sembrar } from '../data/db.js';
 import { guardarSesion } from '../services/api.js';
 import { datosServidor, fetchFalso, reiniciarServidor } from './servidorFalso.js';
@@ -11,6 +12,12 @@ import { datosServidor, fetchFalso, reiniciarServidor } from './servidorFalso.js
  * Deja el navegador como recién abierto y conecta la app a un backend simulado
  * (window.fetch responde desde src/test/servidorFalso.js en vez de ir a la red).
  */
+=======
+import { reiniciarDB } from '../data/db.js';
+import { agregarProducto, reiniciarServidor, sesionDe } from './servidorFalso.js';
+
+/** Deja el navegador, la caché de datos y el backend falso como recién abiertos. */
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 export function limpiarTodo() {
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -25,6 +32,22 @@ export function iniciarSesionComo(correo) {
   const { password, ...publico } = usuario;
   guardarSesion(`token-${usuario.id}`, publico);
   return publico;
+}
+
+/** Deja la sesión iniciada (como si la persona hubiera hecho login). */
+export function iniciarSesionComo(correo = 'admin@armatelo.cl') {
+  window.localStorage.setItem('armatelo:sesion', JSON.stringify(sesionDe(correo)));
+  reiniciarDB();
+}
+
+/**
+ * Espera a que una condición se cumpla (por ejemplo, a que responda el backend).
+ * Se usa en vez de waitFor(() => expect(...)) porque en Jasmine (Karma) expect no lanza errores.
+ */
+export function esperarQue(condicion, opciones) {
+  return waitFor(() => {
+    if (!condicion()) throw new Error('La condición todavía no se cumple.');
+  }, opciones);
 }
 
 /** Dibuja un componente con el router y los contextos (sesión y carrito) que usa la aplicación. */
@@ -50,6 +73,7 @@ export const DATOS_PRODUCTO = {
   imagen: '',
 };
 
+<<<<<<< HEAD
 /**
  * Crea un producto en el backend simulado y lo deja también en la caché del frontend,
  * como si la tienda ya lo hubiera cargado con GET /productos.
@@ -75,4 +99,9 @@ export function hasta(condicion) {
   return waitFor(() => {
     if (!condicion()) throw new Error('Todavía no se cumple la condición.');
   });
+=======
+/** Crea un producto en el backend falso y lo devuelve con el formato del frontend. */
+export function crearProducto(cambios = {}) {
+  return agregarProducto({ ...DATOS_PRODUCTO, ...cambios });
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 }

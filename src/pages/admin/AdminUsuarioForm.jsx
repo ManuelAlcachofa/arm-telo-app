@@ -5,8 +5,13 @@ import Cargando from '../../components/Cargando.jsx';
 import Boton from '../../components/Boton.jsx';
 import CampoFormulario from '../../components/CampoFormulario.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
+<<<<<<< HEAD
 import { actualizar, crear, listar } from '../../data/db.js';
 import { useEstadoColeccion } from '../../data/useColeccion.js';
+=======
+import { actualizar, crear, listar, obtener } from '../../data/db.js';
+import { mensajeDeError } from '../../services/api.js';
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 import { sinErrores, validarEmail, validarPassword, validarRequerido } from '../../utils/validaciones.js';
 
 export function validarUsuario(d, { editando }) {
@@ -62,6 +67,7 @@ function FormularioUsuario({ existente }) {
       return;
     }
 
+<<<<<<< HEAD
     // PUT reemplaza el registro completo: se mantienen teléfono y dirección. Sin contraseña nueva, se conserva la actual.
     const registro = {
       telefono: existente?.telefono ?? '',
@@ -82,6 +88,18 @@ function FormularioUsuario({ existente }) {
     } catch (error) {
       setAviso(error.message);
     }
+=======
+    const registro = { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo, rol: datos.rol };
+    if (datos.password) registro.password = datos.password;
+    try {
+      if (existente) await actualizar('usuarios', existente.id, registro);
+      else await crear('usuarios', { telefono: '', region: '', comuna: '', calle: '', departamento: '', ...registro });
+    } catch (error) {
+      setAviso(mensajeDeError(error, 'No se pudo guardar el usuario.'));
+      return;
+    }
+    navegar('/admin/usuarios');
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
   };
 
   return (

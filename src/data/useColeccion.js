@@ -1,8 +1,15 @@
+<<<<<<< HEAD
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from '../services/api.js';
 import { cargar, estadoDe, guardarEnCache, listar, obtener, suscribir } from './db.js';
 
 /** Conecta un componente con una colección: la pide al backend la primera vez y devuelve la lista. */
+=======
+import { useSyncExternalStore } from 'react';
+import { listar, obtenerVersion, suscribir } from './db.js';
+
+/** Hook que conecta un componente de React con una colección de datos (cargada desde el backend). */
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 export function useColeccion(nombre) {
   useEffect(() => {
     cargar(nombre);
@@ -10,6 +17,7 @@ export function useColeccion(nombre) {
   return useSyncExternalStore(suscribir, () => listar(nombre));
 }
 
+<<<<<<< HEAD
 /** Igual que useColeccion, pero devuelve { datos, cargado, error } para mostrar "Cargando…" o un error. */
 export function useEstadoColeccion(nombre) {
   useEffect(() => {
@@ -60,4 +68,9 @@ export function useOrden(id) {
   }, [id, enCache]);
 
   return { orden: enCache, cargando: !enCache && estado.cargando, error: estado.error };
+=======
+/** Hace que el componente se vuelva a dibujar con cualquier cambio de la capa de datos. */
+export function useVersionDatos() {
+  return useSyncExternalStore(suscribir, obtenerVersion);
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 }

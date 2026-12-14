@@ -2,11 +2,18 @@ import { useState } from 'react';
 import Alerta from '../../components/Alerta.jsx';
 import Cargando from '../../components/Cargando.jsx';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Alerta from '../../components/Alerta.jsx';
 import Boton from '../../components/Boton.jsx';
 import CampoFormulario from '../../components/CampoFormulario.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
+<<<<<<< HEAD
 import { actualizar, crear } from '../../data/db.js';
 import { useColeccion, useEstadoColeccion } from '../../data/useColeccion.js';
+=======
+import { actualizar, crear, obtener } from '../../data/db.js';
+import { useColeccion } from '../../data/useColeccion.js';
+import { mensajeDeError } from '../../services/api.js';
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 import { sinErrores, validarNumeroPositivo, validarRequerido } from '../../utils/validaciones.js';
 
 export function validarProducto(d) {
@@ -46,8 +53,17 @@ const VACIO = {
 /** Formulario para crear (/admin/productos/nuevo) o editar (/admin/productos/:id/editar) un producto. */
 export default function AdminProductoForm() {
   const { id } = useParams();
+<<<<<<< HEAD
   const productos = useEstadoColeccion('productos');
   const existente = id ? productos.datos.find((p) => String(p.id) === String(id)) : null;
+=======
+  const navegar = useNavigate();
+  const categorias = useColeccion('categorias');
+  const existente = id ? obtener('productos', id) : null;
+  const [datos, setDatos] = useState(existente ? { ...VACIO, ...existente } : VACIO);
+  const [errores, setErrores] = useState({});
+  const [aviso, setAviso] = useState('');
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 
   if (id && !productos.cargado) return <Cargando />;
   if (id && !existente) {
@@ -75,6 +91,7 @@ function FormularioProducto({ existente }) {
 
   const guardar = async (evento) => {
     evento.preventDefault();
+    setAviso('');
     const nuevos = validarProducto(datos);
     setErrores(nuevos);
     if (!sinErrores(nuevos)) return;
@@ -90,6 +107,7 @@ function FormularioProducto({ existente }) {
       stockCritico: Number(datos.stockCritico),
       imagen: datos.imagen.trim(),
     };
+<<<<<<< HEAD
     setGuardando(true);
     setAviso('');
     try {
@@ -101,6 +119,16 @@ function FormularioProducto({ existente }) {
       setAviso(error.message);
       if (error.campos) setErrores((e) => ({ ...e, ...error.campos }));
     }
+=======
+    try {
+      if (existente) await actualizar('productos', existente.id, registro);
+      else await crear('productos', registro);
+    } catch (error) {
+      setAviso(mensajeDeError(error, 'No se pudo guardar el producto.'));
+      return;
+    }
+    navegar('/admin/productos');
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
   };
 
   return (
@@ -109,7 +137,11 @@ function FormularioProducto({ existente }) {
         ← Volver a productos
       </Link>
       <h1 className="h3 mt-2 mb-3">{existente ? 'Editar producto' : 'Nuevo producto'}</h1>
+<<<<<<< HEAD
       <Alerta mensaje={aviso} onCerrar={() => setAviso('')} />
+=======
+      <Alerta mensaje={aviso} />
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       <form onSubmit={guardar} noValidate className="card p-3 p-md-4">
         <div className="row">
           <div className="col-md-8">

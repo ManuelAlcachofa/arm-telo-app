@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mensajeDeError } from '../services/api.js';
 import { sinErrores, validarPassword, validarRequerido } from '../utils/validaciones.js';
 import Alerta from './Alerta.jsx';
 import Boton from './Boton.jsx';
@@ -37,9 +38,16 @@ export default function PerfilForm({ usuario, onGuardar }) {
     if (!sinErrores(nuevos)) return;
     const { nuevaPassword, ...resto } = datos;
     setAviso('');
+<<<<<<< HEAD
     const resultado = await onGuardar(nuevaPassword ? { ...resto, password: nuevaPassword } : resto);
     if (resultado && !resultado.ok) {
       setAviso(resultado.error);
+=======
+    try {
+      await onGuardar(nuevaPassword ? { ...resto, password: nuevaPassword } : resto);
+    } catch (error) {
+      setAviso(mensajeDeError(error, 'No se pudieron guardar tus datos.'));
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       return;
     }
     setDatos((d) => ({ ...d, nuevaPassword: '' }));

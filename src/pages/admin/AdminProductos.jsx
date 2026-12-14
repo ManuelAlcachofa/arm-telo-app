@@ -6,6 +6,7 @@ import EstadoVacio from '../../components/EstadoVacio.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { eliminar } from '../../data/db.js';
 import { useColeccion } from '../../data/useColeccion.js';
+import { mensajeDeError } from '../../services/api.js';
 import { formatoCLP } from '../../utils/formato.js';
 import { esCritico, precioFinal, stockSinDefinir, stockNumerico } from '../../utils/productos.js';
 
@@ -19,12 +20,18 @@ export default function AdminProductos() {
 
   const visibles = productos.filter((p) => `${p.nombre} ${p.marca ?? ''}`.toLowerCase().includes(texto.trim().toLowerCase()));
 
+<<<<<<< HEAD
   const borrar = async (producto) => {
     if (!window.confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer.`)) return;
     try {
       await eliminar('productos', producto.id); // DELETE /productos/{id}
     } catch (error) {
       setAviso(error.message);
+=======
+  const borrar = (producto) => {
+    if (window.confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer.`)) {
+      eliminar('productos', producto.id).catch((error) => window.alert(mensajeDeError(error, 'No se pudo eliminar el producto.')));
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
     }
   };
 

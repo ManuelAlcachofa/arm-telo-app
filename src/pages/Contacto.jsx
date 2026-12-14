@@ -4,6 +4,7 @@ import Boton from '../components/Boton.jsx';
 import CampoFormulario from '../components/CampoFormulario.jsx';
 import Pagina from '../components/Pagina.jsx';
 import { crear } from '../data/db.js';
+import { mensajeDeError } from '../services/api.js';
 import { sinErrores, validarEmail, validarRequerido } from '../utils/validaciones.js';
 
 const VACIO = { nombre: '', correo: '', asunto: '', mensaje: '' };
@@ -31,12 +32,22 @@ export default function Contacto() {
     if (!sinErrores(nuevos)) return;
     setAviso('');
     try {
+<<<<<<< HEAD
       await crear('mensajes', datos); // POST /mensajes
       setDatos(VACIO);
       setEnviado(true);
     } catch (error) {
       setAviso(error.message);
     }
+=======
+      await crear('mensajes', { ...datos, fecha: new Date().toISOString() });
+    } catch (error) {
+      setAviso(mensajeDeError(error, 'No pudimos enviar tu mensaje.'));
+      return;
+    }
+    setDatos(VACIO);
+    setEnviado(true);
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
   };
 
   return (

@@ -2,7 +2,11 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useEstadoColeccion } from '../data/useColeccion.js';
 import BarraNavegacion from './BarraNavegacion.jsx';
+import CargaDatos from './CargaDatos.jsx';
 import PieDePagina from './PieDePagina.jsx';
+
+// La tienda necesita el catálogo (catalogo-service) antes de mostrar sus páginas.
+const COLECCIONES_TIENDA = ['productos', 'categorias'];
 
 /** Estructura común de todas las páginas públicas. */
 export default function LayoutTienda() {
@@ -19,6 +23,7 @@ export default function LayoutTienda() {
     <div className="d-flex flex-column min-vh-100">
       <BarraNavegacion />
       <main className="flex-grow-1">
+<<<<<<< HEAD
         {error && (
           <div className="container mt-3">
             <div className="alert alert-warning mb-0" role="alert">
@@ -27,6 +32,11 @@ export default function LayoutTienda() {
           </div>
         )}
         <Outlet />
+=======
+        <CargaDatos colecciones={COLECCIONES_TIENDA}>
+          <Outlet />
+        </CargaDatos>
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       </main>
       <PieDePagina />
     </div>

@@ -5,6 +5,7 @@ import EstadoVacio from '../../components/EstadoVacio.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { eliminar } from '../../data/db.js';
 import { useColeccion } from '../../data/useColeccion.js';
+import { mensajeDeError } from '../../services/api.js';
 
 export default function AdminUsuarios() {
   const usuarios = useColeccion('usuarios');
@@ -12,8 +13,14 @@ export default function AdminUsuarios() {
   const [aviso, setAviso] = useState('');
 
   const borrar = (u) => {
+<<<<<<< HEAD
     if (!window.confirm(`¿Eliminar a ${u.nombre} ${u.apellidos}?`)) return;
     eliminar('usuarios', u.id).catch((error) => setAviso(error.message)); // DELETE /usuarios/{id}
+=======
+    if (window.confirm(`¿Eliminar a ${u.nombre} ${u.apellidos}?`)) {
+      eliminar('usuarios', u.id).catch((error) => window.alert(mensajeDeError(error, 'No se pudo eliminar el usuario.')));
+    }
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
   };
 
   return (

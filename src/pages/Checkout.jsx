@@ -9,7 +9,11 @@ import SelectorRegionComuna from '../components/SelectorRegionComuna.jsx';
 import TablaItems from '../components/TablaItems.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
+<<<<<<< HEAD
 import { recordarCompra } from '../data/useColeccion.js';
+=======
+import { mensajeDeError } from '../services/api.js';
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 import { OPCIONES_ENTREGA, RESULTADOS_PAGO, calcularTotales, crearOrden, pagarOrden, productosSinStock } from '../services/compras.js';
 import { formatoCLP } from '../utils/formato.js';
 import { precioFinal, stockNumerico } from '../utils/productos.js';
@@ -78,6 +82,7 @@ export default function Checkout() {
     setProcesando(true);
     let orden;
     try {
+<<<<<<< HEAD
       // 1) POST /ordenes: el backend valida el stock y calcula subtotal, IVA, envío y total.
       orden = await crearOrden({
         cliente: { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo: datos.correo.trim() },
@@ -94,6 +99,23 @@ export default function Checkout() {
     }
     recordarCompra(orden);
     // 2) POST /ordenes/{id}/pago: pago simulado.
+=======
+      orden = await crearOrden({
+      cliente: { nombre: datos.nombre.trim(), apellidos: datos.apellidos.trim(), correo: datos.correo.trim() },
+      direccion: despacho
+        ? { calle: datos.calle.trim(), departamento: datos.departamento.trim(), region: datos.region, comuna: datos.comuna, indicaciones: datos.indicaciones.trim() }
+        : {},
+      entregaId: datos.entrega,
+      items,
+      usuarioId: usuario?.id ?? null,
+      });
+    } catch (error) {
+      // El backend vuelve a validar los datos y el stock: si rechaza la orden se muestra su mensaje.
+      setProcesando(false);
+      setAviso(mensajeDeError(error, 'No pudimos crear tu orden. Intenta nuevamente.'));
+      return;
+    }
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
     const respuesta = await pagarOrden(orden.id, datos.resultado);
     if (respuesta.ok) {
       vaciar();

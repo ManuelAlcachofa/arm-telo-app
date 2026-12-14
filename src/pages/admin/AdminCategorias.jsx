@@ -4,6 +4,7 @@ import Alerta from '../../components/Alerta.jsx';
 import EstadoVacio from '../../components/EstadoVacio.jsx';
 import { eliminar } from '../../data/db.js';
 import { useColeccion } from '../../data/useColeccion.js';
+import { mensajeDeError } from '../../services/api.js';
 
 export default function AdminCategorias() {
   const categorias = useColeccion('categorias');
@@ -17,8 +18,14 @@ export default function AdminCategorias() {
       return;
     }
     setAviso('');
+<<<<<<< HEAD
     if (!window.confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) return;
     eliminar('categorias', categoria.id).catch((error) => setAviso(error.message)); // DELETE /categorias/{id}
+=======
+    if (window.confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) {
+      eliminar('categorias', categoria.id).catch((error) => setAviso(mensajeDeError(error, 'No se pudo eliminar la categoría.')));
+    }
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
   };
 
   return (

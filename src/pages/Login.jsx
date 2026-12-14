@@ -28,9 +28,13 @@ export default function Login() {
     setAviso('');
     if (!sinErrores(nuevos)) return;
 
+<<<<<<< HEAD
     setEnviando(true);
     const resultado = await iniciarSesion(datos.correo, datos.password);
     setEnviando(false);
+=======
+    const resultado = await iniciarSesion(datos.correo, datos.password);
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
     if (!resultado.ok) {
       setAviso(resultado.error);
       return;

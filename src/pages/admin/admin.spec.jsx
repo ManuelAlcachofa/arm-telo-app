@@ -1,7 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+<<<<<<< HEAD
 import { listar } from '../../data/db.js';
 import { crearProducto, iniciarSesionComo, limpiarTodo, renderizarConApp, hasta } from '../../test/ayudas.jsx';
 import { datosServidor } from '../../test/servidorFalso.js';
+=======
+import { crearProducto, esperarQue, iniciarSesionComo, limpiarTodo, renderizarConApp } from '../../test/ayudas.jsx';
+import { productoEnServidor } from '../../test/servidorFalso.js';
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
 import App from '../../App.jsx';
 import AdminProductos from './AdminProductos.jsx';
 import { validarProducto } from './AdminProductoForm.jsx';
@@ -43,46 +48,71 @@ describe('Panel de administración', () => {
   describe('<AdminProductos />', () => {
     beforeEach(() => iniciarSesionComo('admin@armatelo.cl'));
 
+<<<<<<< HEAD
     it('muestra un mensaje cuando el backend no tiene productos', async () => {
+=======
+    it('muestra un mensaje cuando todavía no hay productos', async () => {
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       renderizarConApp(<AdminProductos />);
       expect(await screen.findByText('Aún no hay productos')).toBeTruthy();
     });
 
+<<<<<<< HEAD
     it('elimina un producto con DELETE /productos/{id} después de confirmar', async () => {
       crearProducto({ nombre: 'Producto uno' });
+=======
+    it('elimina un producto en el backend después de confirmar', async () => {
+      const uno = crearProducto({ nombre: 'Producto uno' });
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       crearProducto({ nombre: 'Producto dos' });
       const confirmar = spyOn(window, 'confirm').and.returnValue(true);
       renderizarConApp(<AdminProductos />);
 
-      const fila = screen.getByText('Producto uno').closest('tr');
+      const fila = (await screen.findByText('Producto uno')).closest('tr');
       fireEvent.click(within(fila).getByRole('button', { name: 'Eliminar' }));
 
       expect(confirmar).toHaveBeenCalled();
+<<<<<<< HEAD
       await hasta(() => listar('productos').length === 1);
       expect(listar('productos').map((p) => p.nombre)).toEqual(['Producto dos']);
       expect(datosServidor().productos.map((p) => p.nombre)).toEqual(['Producto dos']);
+=======
+      await esperarQue(() => screen.queryByText('Producto uno') === null);
+      expect(productoEnServidor(uno.id)).toBeNull();
+      expect(screen.getByText('Producto dos')).toBeTruthy();
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
     });
 
-    it('no elimina nada si se cancela la confirmación', () => {
-      crearProducto({ nombre: 'Producto uno' });
+    it('no elimina nada si se cancela la confirmación', async () => {
+      const uno = crearProducto({ nombre: 'Producto uno' });
       spyOn(window, 'confirm').and.returnValue(false);
       renderizarConApp(<AdminProductos />);
+<<<<<<< HEAD
       fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
       expect(listar('productos').length).toBe(1);
       expect(datosServidor().productos.length).toBe(1);
+=======
+      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+      expect(productoEnServidor(uno.id)).toBeTruthy();
+      expect(screen.getByText('Producto uno')).toBeTruthy();
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
     });
   });
 
   describe('protección de rutas', () => {
-    it('manda a iniciar sesión a quien no ha entrado', () => {
+    it('manda a iniciar sesión a quien no ha entrado', async () => {
       renderizarConApp(<App />, { ruta: '/admin' });
-      expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeTruthy();
     });
 
+<<<<<<< HEAD
     it('deja entrar al administrador', () => {
+=======
+    it('deja entrar al administrador', async () => {
+>>>>>>> a74b394918ce3d05e3e58144ec2de875e849eb75
       iniciarSesionComo('admin@armatelo.cl');
       renderizarConApp(<App />, { ruta: '/admin' });
-      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy();
     });
 
     it('al vendedor lo manda a órdenes y solo le muestra órdenes y productos en el menú', () => {
